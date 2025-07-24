@@ -371,6 +371,8 @@ bool PdfFontMetricsFreetype::TryGetGID(char32_t codePoint, unsigned& gid) const
 
 unique_ptr<PdfCMapEncoding> PdfFontMetricsFreetype::CreateToUnicodeMap(const PdfEncodingLimits& limitHints) const
 {
+    char32_t soft_hyphen = 0x00AD;
+    char32_t hyphen = 0x002D;
     PdfCharCodeMap map;
     FT_ULong charcode;
     FT_UInt gid;
@@ -378,7 +380,13 @@ unique_ptr<PdfCMapEncoding> PdfFontMetricsFreetype::CreateToUnicodeMap(const Pdf
     charcode = FT_Get_First_Char(m_Face.get(), &gid);
     while (gid != 0)
     {
-        map.PushMapping({ gid, limitHints.MinCodeSize }, (char32_t)charcode);
+        // Glyph id for soft_hyphen and hyphen is the same. In both cases hyphen is wanted.
+        if (charcode == soft_hyphen) {
+            map.PushMapping({ gid, limitHints.MinCodeSize }, hyphen);
+        }
+        else {
+            map.PushMapping({ gid, limitHints.MinCodeSize }, (char32_t)charcode);
+        }
         charcode = FT_Get_Next_Char(m_Face.get(), charcode, &gid);
     }
 
