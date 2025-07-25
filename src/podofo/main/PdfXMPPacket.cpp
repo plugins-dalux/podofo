@@ -50,7 +50,12 @@ PdfXMPPacket::~PdfXMPPacket()
 
 unique_ptr<PdfXMPPacket> PdfXMPPacket::Create(const string_view& xmpview)
 {
-    auto doc = xmlReadMemory(xmpview.data(), (int)xmpview.size(), nullptr, nullptr, XML_PARSE_NOBLANKS);
+    xmlDocPtr doc = nullptr;
+    int size = (int)xmpview.size();
+    // When the xml is empty skip trying to read it
+    if (size != 0) {
+        doc = xmlReadMemory(xmpview.data(), size, nullptr, nullptr, XML_PARSE_NOBLANKS);
+    }
     xmlNodePtr xmpmeta;
     if (doc == nullptr
         || (xmpmeta = findRootXMPMeta(doc)) == nullptr)
