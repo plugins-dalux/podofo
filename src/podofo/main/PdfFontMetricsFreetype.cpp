@@ -369,7 +369,7 @@ bool PdfFontMetricsFreetype::TryGetGID(char32_t codePoint, unsigned& gid) const
 }
 
 
-unique_ptr<PdfCMapEncoding> PdfFontMetricsFreetype::CreateToUnicodeMap(const PdfEncodingLimits& limitHints) const
+std::unique_ptr<PdfCMapEncoding> PdfFontMetricsFreetype::CreateToUnicodeMap(const PdfEncodingLimits& limitHints) const
 {
     PdfCharCodeMap map;
     FT_ULong charcode;
@@ -378,10 +378,15 @@ unique_ptr<PdfCMapEncoding> PdfFontMetricsFreetype::CreateToUnicodeMap(const Pdf
     charcode = FT_Get_First_Char(m_Face.get(), &gid);
     while (gid != 0)
     {
-        map.PushMapping({ gid, limitHints.MinCodeSize }, (char32_t)charcode);
+        PdfCharCode codeUnit = { gid, limitHints.MinCodeSize };
+
+        std::vector<char32_t> dummy;
+        if (!map.TryGetCodePoints(codeUnit, dummy))  // Skip if already mapped
+        {
+            map.PushMapping(codeUnit, static_cast<char32_t>(charcode));
+        }
         charcode = FT_Get_Next_Char(m_Face.get(), charcode, &gid);
     }
-
     return std::make_unique<PdfCMapEncoding>(std::move(map));
 }
 
